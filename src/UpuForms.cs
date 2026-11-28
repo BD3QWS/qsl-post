@@ -275,12 +275,13 @@ namespace QslPost
             return s;
         }
 
-        static void Header(Graphics g, UpuTemplate t, float y, float height, float size)
+        static void Header(Graphics g, UpuTemplate t, float y, float height, float size, float left = 4)
         {
             float w = t.Width;
             var title=PostalType.Title(t);
-            if(height>=15)PostalType.FormTitle(g,title,PostalFormInk.Area(4,y,w-33,height),false);
-            else PostalType.Caption(g,title,PostalFormInk.Area(4,y,w-33,height),size,false,false,true);
+            var titleArea=PostalFormInk.Area(left,y,w-left-29,height);
+            if(height>=15)PostalType.FormTitle(g,title,titleArea,false);
+            else PostalType.Caption(g,title,titleArea,size,false,false,true);
             PostalType.Text(g,t.Code,PostalType.Sans,PostalFormInk.Area(w-31,y,27,6),Math.Min(size,10),true,true);
         }
 
@@ -422,11 +423,11 @@ namespace QslPost
 
         static void Slip(Graphics g, UpuTemplate t, Dictionary<string,string> data)
         {
+            if(t.Code=="CN 42"){DirectTransfer(g,t,data);return;}
+            if(t.Code=="CN 07"){AdviceOfReceipt(g,t,data);return;}
             float w = t.Width, h = t.Height;
             Ink.Box(g, 3, 3, w - 6, h - 8);
             Header(g, t, 4, 9, 11);
-            if(t.Code=="CN 42"){DirectTransfer(g,t,data);return;}
-            if(t.Code=="CN 07"){AdviceOfReceipt(g,t,data);return;}
             if(t.Layout=="bundle"&&(t.Variant.StartsWith("普通")||t.Variant.StartsWith("挂号")))
             {
                 Color tint=t.Variant.StartsWith("挂号")?Color.FromArgb(249,227,235):Color.FromArgb(222,240,249);

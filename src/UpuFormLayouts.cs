@@ -428,7 +428,7 @@ namespace QslPost
         {
             float x=5,w=t.Width-10,h=t.Height,split=w*.54f;
             PostalFormInk.Frame(g,PostalFormInk.Area(x,4,w,h-10),.23f);
-            Header(g,t,5,14,10);
+            Header(g,t,5,14,10,x+1.3f);
             PostalFormInk.Rule(g,x+split,20,x+split,h-8,.27f);
             PostalFormInk.Part(g,"Acknowledge","交付及实收证明","1",x,21,split,7.7f);
             Cells(g,t.FillFields.Where(f=>!new[]{"To","AddressTo","CallTo"}.Contains(f.Key)),data,x,28.7f,split,2,11.1f,8);

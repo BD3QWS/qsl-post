@@ -73,6 +73,18 @@ class DomainTests
             var blankForm=new DocumentContext{Db=fake,BlankSource=true};
             Assert(blankForm.From==""&&blankForm.Date==""&&blankForm.SenderAddress==""&&blankForm.Operator=="",
                 "blank source leaves the issuing station, date and contact fields unfilled");
+            foreach (string key in new[] { "upu-cn07", "upu-cn42" })
+            {
+                var slip = UpuForms.Catalog.Single(t => t.Key == key);
+                // Render the generated layout even when the original specimen is available.
+                using (var image = UpuForms.Build(slip, blankForm).Single().Render(254))
+                {
+                    // At 10 pixels/mm the generic outline crosses y=30. Each special outline has its own top edge.
+                    int top = key == "upu-cn07" ? 40 : 24;
+                    Assert(image.GetPixel(300, 30).ToArgb() == Color.White.ToArgb() && image.GetPixel(300, top).R < 170,
+                        slip.Code + " renders only its specialized slip outline");
+                }
+            }
             foreach(var duplex in Documents.Templates.Where(t=>t.DoubleSided))
             {
                 var sides=Documents.Build(duplex,blankForm);
