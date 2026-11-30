@@ -80,6 +80,31 @@ class UiTests
             "scrolling print settings reveals the complete preview button and keeps page information visible");
         settings.AutoScrollPosition=Point.Empty;
     }
+    static void CheckReceiptTemplates(MainForm main,string output)
+    {
+        main.Navigate("单据中心");
+        Find(main,"templateSearch").Text="CN 07";
+        var grid=Grids(main).Single();
+        var qsl=Documents.FindTemplate("upu-cn07");
+        var english=Documents.FindTemplate("upu-cn07-original");
+        var keys=grid.Rows.Cast<DataGridViewRow>().Select(row=>Convert.ToString(row.Cells[0].Value)).ToArray();
+        Assert(keys.SequenceEqual(new[]{qsl.Key,english.Key}),"the catalog distinguishes the two CN 07 layouts and lists the QSL receipt first");
+        grid.CurrentCell=grid.Rows[0].Cells[1];
+        Modal(studio=>{
+            var template=(ComboBox)Find(studio,"printTemplate");
+            var place=Button(studio,"设置填报位置");
+            Assert(template.Text==qsl.Title&&!place.Visible&&Find(studio,"previewPageInfo").Text.Contains("210 × 105"),
+                "opening CN 07 from the catalog selects the native-size trilingual layout");
+            Capture(studio,Path.Combine(output,"CN07-QSL三语版.png"));
+            template.SelectedItem=english.Title;
+            Assert(template.Text==english.Title&&place.Visible&&Find(studio,"previewPageInfo").Text.Contains("210 × 105"),
+                "the English specimen remains selectable with its placement editor");
+            Capture(studio,Path.Combine(output,"CN07-UPU英文原式.png"));
+            studio.Close();
+        });
+        Button(main,"打开打印工作室").PerformClick();
+        if(callbackError!=null)throw callbackError;
+    }
     static void CheckGridClipping()
     {
         using(var form=new Form{ClientSize=new Size(360,96),StartPosition=FormStartPosition.CenterScreen})
@@ -304,6 +329,7 @@ class UiTests
             Button(main,"打开打印工作室").PerformClick();
             if(callbackError!=null)throw callbackError;
             Assert(repo.Data.Settings.PrintProfiles.Any(p=>p.Template=="cp85large"&&p.Stock==PrintStock.Original),"official CP85 template-specific editor returns to the native-size preview");
+            CheckReceiptTemplates(main,output);
             CheckCompactLedger(main,output);
             main.Navigate("设置与备份");string data=Path.Combine(output,"新资料"),cache=Path.Combine(output,"新查询缓存");
             Modal(f=>{Find(f,"newDataDirectory").Text=data;Find(f,"newCacheDirectory").Text=cache;Button(f,"保存").PerformClick();});

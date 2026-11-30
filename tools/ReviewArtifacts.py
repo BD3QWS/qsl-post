@@ -95,7 +95,7 @@ def review(qa, release, manual, driver):
     forms = qa / "forms"
     aggregate = qa / "QSL邮务台-内置单据样张.pdf"
     expected_keys = {r["key"] for r in catalog}
-    assert len(expected_keys) == len(catalog) == 126
+    assert len(expected_keys) == len(catalog) == 127
     assert {p.stem for p in forms.glob("*.pdf")} == expected_keys
     output = release / "QSL邮务台-原尺寸单据样张.pdf"
     release.mkdir(parents=True, exist_ok=True)

@@ -48,7 +48,7 @@ CROPS = {
     "upu-cp73": (.028, .206, .983, .845),
     "upu-cp74": (.030, .170, .940, .672),
     "upu-cp95": (.005, .017, .977, .904),
-    "upu-cn07": (.003, .006, .995, .949),
+    "upu-cn07-original": (.003, .006, .995, .949),
     "upu-cn11": (.002, .002, .967, .967),
 }
 
@@ -230,7 +230,7 @@ def main():
             raise ValueError("This catalog expects the 600-page September 2026 PDF")
         with (ROOT/"src"/"UpuForms.tsv").open(encoding="utf-8-sig") as stream:
             for row in csv.DictReader(stream, delimiter="\t"):
-                if row["key"] != "upu-cn01-back":
+                if row["key"] not in {"upu-cn01-back", "upu-cn07"}:
                     save(specimen(manual,row), args.output/(row["key"]+".png"))
 
 

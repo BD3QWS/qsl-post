@@ -11,6 +11,15 @@ class DomainTests
     static void Assert(bool condition,string name){checks++;if(!condition)throw new Exception("FAIL: "+name);Console.WriteLine("PASS "+name);}
     static void Reject(Action action,string name){bool rejected=false;try{action();}catch(Exception){rejected=true;}Assert(rejected,name);}
     static Card New(string target){return new Card{FromCall="DEMO/A",ToCall=target,QsoUtc="2026-11-18 10:00",Frequency="14.250",Notes="测试资料"};}
+    static byte[] RenderPage(DocumentPage page)
+    {
+        using(var bitmap=page.Render(140))
+        using(var stream=new MemoryStream())
+        {
+            bitmap.Save(stream,System.Drawing.Imaging.ImageFormat.Png);
+            return stream.ToArray();
+        }
+    }
     [STAThread]
     static int Main(string[] args)
     {
@@ -73,6 +82,16 @@ class DomainTests
             var blankForm=new DocumentContext{Db=fake,BlankSource=true};
             Assert(blankForm.From==""&&blankForm.Date==""&&blankForm.SenderAddress==""&&blankForm.Operator=="",
                 "blank source leaves the issuing station, date and contact fields unfilled");
+            var receipt=(UpuTemplate)Documents.FindTemplate("upu-cn07");
+            var generatedReceipt=RenderPage(UpuForms.Build(receipt,ctx).Single());
+            var selectedReceipt=Documents.Build(receipt,ctx).Single();
+            Assert(selectedReceipt.Width==210&&selectedReceipt.Height==105&&RenderPage(selectedReceipt).SequenceEqual(generatedReceipt),
+                "the default CN 07 entry prints the generated trilingual receipt");
+            var specimen=Documents.FindTemplate("upu-cn07-original");
+            Assert(specimen!=null,"CN 07 English specimen has its own catalog entry");
+            var specimenPage=Documents.Build(specimen,ctx).Single();
+            Assert(specimenPage.Width==210&&specimenPage.Height==105&&!RenderPage(specimenPage).SequenceEqual(generatedReceipt),
+                "the English CN 07 specimen retains its own artwork and original dimensions");
             foreach (string key in new[] { "upu-cn07", "upu-cn42" })
             {
                 var slip = UpuForms.Catalog.Single(t => t.Key == key);

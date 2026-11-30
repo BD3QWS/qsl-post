@@ -398,7 +398,7 @@ upu-cn26-r-l	Origin	封发台	0.083	0.475	0.8	0.058	9	ratio
 upu-cn26-r-l	Operator	经办人	0.083	0.584	0.8	0.071	9	ratio
 upu-cn26-r-l	To	寄达台	0.083	0.646	0.811	0.123	11	ratio
 upu-cn03	Date	制表日	0.53677	0.04228	0.36992	0.02151	8	ratio
-upu-cn07	Date	记账日期	0.35391	0.08972	0.10993	0.03364	8	ratio
+upu-cn07-original	Date	记账日期	0.35391	0.08972	0.10993	0.03364	8	ratio
 upu-cn09	From	发回卡局	0.01307	0.14392	0.45969	0.02163	8	ratio
 upu-cn09	Date	制表日期	0.51743	0.02013	0.36928	0.02163	8	ratio
 upu-cn10	From	报表卡片局	0.2237	0.11186	0.21927	0.02163	8	ratio
@@ -433,10 +433,10 @@ upu-cn01	Reference	回卡券编号	0.041	0.673	0.137	0.045	6.3	ratio
 upu-cn01	Expires	有效期	0.634	0.842	0.335	0.037	8	ratio
 upu-cn03	From	报表卡片局	0.021	0.064	0.387	0.083	9	ratio
 upu-cn03	To	受理卡片局	0.51	0.117	0.412	0.053	9	ratio
-upu-cn07	From	发卡台	0.232	0.024	0.256	0.043	8	ratio
-upu-cn07	To	接收台	0.063	0.197	0.412	0.071	10	ratio
-upu-cn07	Tracking	物流号码	0.062	0.518	0.246	0.035	8	ratio
-upu-cn07	AddressTo	回执寄送名址	0.586	0.526	0.38	0.063	8	ratio
+upu-cn07-original	From	发卡台	0.232	0.024	0.256	0.043	8	ratio
+upu-cn07-original	To	接收台	0.063	0.197	0.412	0.071	10	ratio
+upu-cn07-original	Tracking	物流号码	0.062	0.518	0.246	0.035	8	ratio
+upu-cn07-original	AddressTo	回执寄送名址	0.586	0.526	0.38	0.063	8	ratio
 upu-cn17	From	申请单位	0.02	0.112	0.439	0.053	8	ratio
 upu-cn17	Tracking	物流号码	0.41	0.364	0.543	0.038	9	ratio
 upu-cn24	From	发现卡片局	0.181	0.039	0.296	0.033	8	ratio
