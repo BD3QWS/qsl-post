@@ -235,7 +235,7 @@ namespace QslPost
             {
                 int index = i;
                 result.Add(new DocumentPage {
-                    Width = t.Width, Height = t.Height, Name = t.Title,
+                    Width = t.Width, Height = t.Height, Name = t.Title, Face = t,
                     MinimumScale = minimumScale,
                     Paint = g => {
                         g.SmoothingMode = SmoothingMode.AntiAlias;

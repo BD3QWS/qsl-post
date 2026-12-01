@@ -311,6 +311,10 @@ class UiTests
             Modal(f=>{
                 Assert(((ComboBox)Find(f,"printStock")).SelectedIndex==(int)PrintStock.Original&&Find(f,"templateSize").Text.Contains("130 × 90"),"official CP85 opens at the original 130 by 90 mm");
                 CheckCompactPrintSettings(f);
+                var artwork=(ComboBox)Find(f,"printArtwork");
+                Assert(artwork.SelectedIndex==0&&!Button(f,"设置填报位置").Visible,"CP85 starts with the multilingual QSL layout");
+                artwork.SelectedIndex=1;
+                Assert(Button(f,"设置填报位置").Visible,"CP85 can switch to the UPU specimen and its placement editor");
                 Modal(d=>{Find(d,"Bag").Text=repo.Data.Bags[0].Id;Button(d,"保存").PerformClick();});
                 Button(f,"填写单据").PerformClick();
                 Capture(f,Path.Combine(output,"原规格CP85.png"));

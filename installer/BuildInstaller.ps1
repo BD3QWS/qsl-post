@@ -9,7 +9,7 @@ param(
 $ErrorActionPreference='Stop'
 $payloadPath=(Resolve-Path -LiteralPath $Payload).Path
 if(!$Output) {
-    $Output=Join-Path $PSScriptRoot '..\outputs\1.4.6\QSLPost-Setup-1.4.6.exe'
+    $Output=Join-Path $PSScriptRoot '..\outputs\1.4.7\QSLPost-Setup-1.4.7.exe'
 }
 $outputPath=[IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Path (Split-Path -Parent $outputPath) -Force | Out-Null

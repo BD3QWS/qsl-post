@@ -28,6 +28,7 @@ namespace QslPost
         public Card Card;
         public CaseRecord Case;
         public bool BlankSource;
+        public bool UseUpuSpecimen;
         public Dictionary<string,string> Fields=new Dictionary<string,string>();
         internal Dictionary<string,List<FormSlot>> Placements=new Dictionary<string,List<FormSlot>>();
         public string V(string key,string fallback) { string value; return Fields.TryGetValue(key,out value)?value:fallback??""; }
@@ -315,10 +316,16 @@ namespace QslPost
             return pages;
         }
 
+        internal static bool UsesOriginalArtwork(FormTemplate template,DocumentContext context)
+        {
+            return (!(template is UpuTemplate)||context.UseUpuSpecimen||template.Key=="upu-cn07-original")
+                && OriginalForms.HasArt(template);
+        }
+
         static List<DocumentPage> BuildFace(FormTemplate template,DocumentContext ctx)
         {
             List<DocumentPage> original;
-            if(OriginalForms.TryBuild(template,ctx,out original))return original;
+            if(UsesOriginalArtwork(template,ctx)&&OriginalForms.TryBuild(template,ctx,out original))return original;
             var upu=template as UpuTemplate;
             if(upu!=null)return UpuForms.Build(upu,ctx);
             int per=template.Key=="manifest"?40:template.Key=="waybill"?20:template.Key=="domquery"?7:1;
