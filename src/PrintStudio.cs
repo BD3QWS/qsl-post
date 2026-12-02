@@ -41,9 +41,9 @@ namespace QslPost
             templates=Ui.Combo(Documents.Templates.Select(t=>t.Title));templates.Name="printTemplate";
             Add(settings,"单据模板",templates);if(!calibration)templates.SelectedIndex=Math.Max(0,Documents.Templates.IndexOf(Documents.FindTemplate(key)));
             originalSize=Ui.Note("");originalSize.Name="templateSize";originalSize.Dock=DockStyle.Top;originalSize.Height=47;settings.Controls.Add(originalSize);
-            formArtwork=Ui.Combo(new[]{"QSL 多语言版","UPU 原式"});
+            formArtwork=Ui.Combo(new[]{"多语言版","英文版"});
             formArtwork.Name="printArtwork";
-            formArtworkLabel=Add(settings,"单据版式",formArtwork);
+            formArtworkLabel=Add(settings,"单据语言",formArtwork);
             objects["空白单据"]=null;foreach(var b in repo.Data.Bags)objects["邮袋 · "+b.DispatchId+" · "+b.To]=b;foreach(var c in repo.Data.Cards)objects["卡片 · "+c.Id+" · "+c.ToCall]=c;foreach(var c in repo.Data.Cases)objects["查验记录 · "+c.Id+" · "+c.Subject]=c;
             sources=Ui.Combo(objects.Keys);Add(settings,"填充来源",sources);object chosen=(object)initial.Case??initial.Card??(object)initial.Bag;string selected=objects.FirstOrDefault(x=>x.Value==chosen).Key;if(selected!=null)sources.SelectedItem=selected;
             if(demo&&!calibration&&DemoData.HasAddressOptions(repo.Data))
@@ -86,8 +86,7 @@ namespace QslPost
             stock.SelectedIndexChanged+=(s,e)=>{UpdatePaperControls();if(!loading&&stock.SelectedIndex==0)SafeRebuild();};
             formArtwork.SelectedIndexChanged+=(s,e)=>{
                 if(loading)return;
-                context.UseUpuSpecimen=formArtwork.SelectedIndex==1;
-                UpdateFieldActions();
+                context.EnglishUpu=formArtwork.SelectedIndex==1;
                 SafeRebuild();
             };
             LoadProfile();loading=false;SetSource();Shown+=(s,e)=>SafeRebuild();
@@ -138,17 +137,16 @@ namespace QslPost
             if(upu!=null)originalSize.Text+="\nUPU 2026.09 · 第 "+upu.SourcePages+" 页";
             if(t.DoubleSided)originalSize.Text+="\n正面与背面依次输出";
             originalSize.Height=(upu!=null&&t.DoubleSided)?64:47;
-            formArtworkLabel.Visible=formArtwork.Visible=!calibration&&upu!=null&&t.Key!="upu-cn07-original"
-                && (OriginalForms.HasArt(t)||OriginalForms.HasArt(t.Following));
-            formArtwork.SelectedIndex=0;
-            context.UseUpuSpecimen=false;
+            formArtworkLabel.Visible=formArtwork.Visible=!calibration&&upu!=null&&t.Key!="upu-cn07-original";
+            formArtwork.SelectedIndex=t.Key=="upu-cn07-original"?1:0;
+            context.EnglishUpu=formArtwork.SelectedIndex==1;
             UpdateFieldActions();
             UpdatePaperControls();loading=wasLoading;
         }
         void UpdateFieldActions()
         {
             var upu=Template as UpuTemplate;
-            bool original=Documents.UsesOriginalArtwork(Template,context);
+            bool original=Documents.UsesOriginalArtwork(Template);
             editFields.Enabled=!calibration&&(upu==null||upu.FillFields.Length>0||upu.Columns.Length>0||original);
             placeFields.Visible=!calibration&&original;
         }
@@ -178,7 +176,7 @@ namespace QslPost
         {
             if(pages.Count==0)return;
             var sheet=pages[currentPage];preview.ShowPage(sheet);
-            placeFields.Visible=!calibration&&Documents.UsesOriginalArtwork(sheet.Face??Template,context);
+            placeFields.Visible=!calibration&&Documents.UsesOriginalArtwork(sheet.Face??Template);
             previous.Enabled=currentPage>0;next.Enabled=currentPage<pages.Count-1;
             string face=sheet.Side==PageSide.Front?"正面  ":sheet.Side==PageSide.Back?"背面  ":"";
             info.Text=face+(currentPage+1)+" / "+pages.Count+" 页   "+sheet.Width.ToString("0.##")+" × "+sheet.Height.ToString("0.##")+" mm";
@@ -193,7 +191,7 @@ namespace QslPost
         }
         void EditFields()
         {
-            if(!calibration&&Documents.UsesOriginalArtwork(Template,context))
+            if(!calibration&&Documents.UsesOriginalArtwork(Template))
             {
                 OriginalForms.Edit(Template,context,this,SafeRebuild);
                 return;

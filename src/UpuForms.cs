@@ -179,16 +179,38 @@ namespace QslPost
             return rows;
         }
 
-        internal static List<string[]> Rows(UpuTemplate t, DocumentContext c)
+        internal static List<string[]> Rows(UpuTemplate t, DocumentContext c, bool english=false)
         {
             string manual = c.V(DetailKey+"."+t.Key, c.V(DetailKey, ""));
             if(t.Columns.Length==0)return new List<string[]>();
             if (manual.Length > 0) return ParseRows(manual, t.Columns.Length);
             if (t.RowSource == "cards" || t.RowSource == "contents")
-                return c.Cards.Select(card => t.Columns.Select(e => Value(c, e.Key, card, null)).ToArray()).ToList();
+                return c.Cards.Select(card => t.Columns.Select(e => PrintValue(c,e.Key,card,null,english)).ToArray()).ToList();
             if (t.RowSource == "bags" && c.Bag != null)
-                return new List<string[]> { t.Columns.Select(e => Value(c, e.Key, null, c.Bag)).ToArray() };
+                return new List<string[]> { t.Columns.Select(e => PrintValue(c,e.Key,null,c.Bag,english)).ToArray() };
             return new List<string[]>();
+        }
+
+        static string PrintValue(DocumentContext context,string key,Card card,Bag bag,bool english)
+        {
+            string value=Value(context,key,card,bag);
+            if(!english||context.Fields.ContainsKey(key))return value;
+            if(key=="Material"&&value=="纸质 QSL 卡片")return "Paper QSL cards";
+            if(key=="Transport"&&value=="航空")return "Air";
+            if(key=="Transport"&&value=="水陆")return "Surface";
+            if(key=="Direction"&&value=="出口")return "Outbound";
+            if(key=="Direction"&&value=="进口")return "Inbound";
+            if(key=="Class")
+            {
+                switch(value)
+                {
+                    case "平信": return "Ordinary";
+                    case "挂信": return "Registered";
+                    case "空袋": return "Empty bag";
+                    case "合封": return "Combined";
+                }
+            }
+            return value;
         }
 
         static string[] Total(UpuTemplate t, List<string[]> rows)
@@ -215,10 +237,11 @@ namespace QslPost
 
         public static List<DocumentPage> Build(UpuTemplate t, DocumentContext context)
         {
-            var data = t.FillFields.ToDictionary(e => e.Key, e => Value(context, e.Key, null, null));
+            bool english=context.EnglishUpu||t.Key=="upu-cn07-original";
+            var data = t.FillFields.ToDictionary(e => e.Key, e => PrintValue(context,e.Key,null,null,english));
             if(DespatchBarcode(t))foreach(string key in new[]{"Qty","Weight","Tracking"})
                 if(!data.ContainsKey(key))data.Add(key,Value(context,key,null,null));
-            var rows = Rows(t, context);
+            var rows = Rows(t, context,english);
             string bar = Barcode(t, data);
             float minimumScale=.2f;
             if(bar.Length>0)
@@ -240,16 +263,22 @@ namespace QslPost
                     Paint = g => {
                         g.SmoothingMode = SmoothingMode.AntiAlias;
                         g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
-                        switch (t.Layout)
+                        bool previousLanguage=PostalType.EnglishOnly;
+                        PostalType.EnglishOnly=english;
+                        try
                         {
-                            case "item": Item(g, t, data, bar); break;
-                            case "mark": Mark(g, t, data); break;
-                            case "bag": Receptacle(g, t, data, bar); break;
-                            case "envelope": Envelope(g, t, data); break;
-                            case "coupon": case "bundle": case "slip": Slip(g, t, data); break;
-                            case "table": case "contents": DetailedTable(g,t,data,rows,totals,index,count,geometry,bar);break;
-                            default: Notice(g, t, data); break;
+                            switch (t.Layout)
+                            {
+                                case "item": Item(g, t, data, bar); break;
+                                case "mark": Mark(g, t, data); break;
+                                case "bag": Receptacle(g, t, data, bar); break;
+                                case "envelope": Envelope(g, t, data); break;
+                                case "coupon": case "bundle": case "slip": Slip(g, t, data); break;
+                                case "table": case "contents": DetailedTable(g,t,data,rows,totals,index,count,geometry,bar);break;
+                                default: Notice(g, t, data); break;
+                            }
                         }
+                        finally { PostalType.EnglishOnly=previousLanguage; }
                     }
                 });
             }
@@ -334,7 +363,8 @@ namespace QslPost
             if(extra!=null&&Pick(values,extra.Key).Length>0)
             {
                 var legend=PostalType.Label(extra.Key,extra.Label);
-                string label=extra.Key=="CallTo"?"收 / À / To":legend.Chinese+" · "+legend.French+" · "+legend.English;
+                string label=PostalType.EnglishOnly?legend.English:
+                    extra.Key=="CallTo"?"收 / À / To":legend.Chinese+" · "+legend.French+" · "+legend.English;
                 extraText+=(extraText.Length>0?"    ":"")+label+"  "+Pick(values,extra.Key);
             }
             PostalType.Text(g,extraText,PostalType.Serif,PostalFormInk.Area(4,21f,w-8,2.6f),4.6f,false,true);

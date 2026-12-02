@@ -74,6 +74,12 @@ class DomainTests
                 {
                     foreach(var p in Documents.Build(t,ctx).Concat(Documents.Build(t,blank)))
                         using(var image=p.Render(96)){}
+                    if(t is UpuTemplate)
+                    {
+                        blank.EnglishUpu=true;
+                        foreach(var p in Documents.Build(t,blank))
+                            using(var image=p.Render(96)){}
+                    }
                 }
                 catch(Exception e){throw new Exception(t.Key+" "+e.Message);}
             }
@@ -88,10 +94,14 @@ class DomainTests
             Assert(selectedReceipt.Width==210&&selectedReceipt.Height==105&&RenderPage(selectedReceipt).SequenceEqual(generatedReceipt),
                 "the default CN 07 entry prints the generated trilingual receipt");
             var specimen=Documents.FindTemplate("upu-cn07-original");
-            Assert(specimen!=null,"CN 07 English specimen has its own catalog entry");
+            Assert(specimen!=null,"CN 07 English receipt has its own catalog entry");
             var specimenPage=Documents.Build(specimen,ctx).Single();
-            Assert(specimenPage.Width==210&&specimenPage.Height==105&&!RenderPage(specimenPage).SequenceEqual(generatedReceipt),
-                "the English CN 07 specimen retains its own artwork and original dimensions");
+            ctx.EnglishUpu=true;
+            var englishReceipt=RenderPage(Documents.Build(receipt,ctx).Single());
+            ctx.EnglishUpu=false;
+            Assert(specimenPage.Width==210&&specimenPage.Height==105&&!englishReceipt.SequenceEqual(generatedReceipt)
+                &&RenderPage(specimenPage).SequenceEqual(englishReceipt),
+                "the CN 07 English entry renders the same QSL layout as the language selector");
             foreach (string key in new[] { "upu-cn07", "upu-cn42" })
             {
                 var slip = UpuForms.Catalog.Single(t => t.Key == key);

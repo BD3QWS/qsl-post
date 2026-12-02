@@ -16,6 +16,9 @@ namespace QslPost
 
     internal static class PostalType
     {
+        [ThreadStatic]
+        internal static bool EnglishOnly;
+
         static readonly HashSet<string> Fonts = new HashSet<string>(FontFamily.Families.Select(f=>f.Name),StringComparer.OrdinalIgnoreCase);
         public static readonly string Song=Face("SimSun","宋体","Microsoft YaHei");
         public static readonly string Hei=Face("SimHei","黑体",Song);
@@ -87,6 +90,11 @@ namespace QslPost
             if(label==null)return;
             string chinese=bold?Hei:Song;
             string latin=chineseStyle?Serif:Sans;
+            if(EnglishOnly)
+            {
+                LegendLine(g,label.English,latin,area,pointSize,bold,center);
+                return;
+            }
             if(area.Height<6.0f)
             {
                 // Small labels share two baselines. Keep the French legend before the English equivalent.
@@ -105,6 +113,11 @@ namespace QslPost
 
         public static void FormTitle(Graphics g,PostalLegend title,RectangleF area,bool chineseStyle,bool center=false)
         {
+            if(EnglishOnly)
+            {
+                LegendLine(g,title.English,Sans,area,13,true,center);
+                return;
+            }
             string zh=chineseStyle?Song:Hei;
             string latin=chineseStyle?Serif:Sans;
             float first=area.Height*.47f;

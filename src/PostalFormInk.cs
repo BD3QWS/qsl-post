@@ -113,7 +113,7 @@ namespace QslPost
         public static void Footnote(Graphics g,float w,float h,string code,string ending,bool chineseStyle=false)
         {
             var title=PostalType.Label("Internal","业余无线电 QSL 交换");
-            string line=title.Chinese+" · "+title.French+" · "+title.English;
+            string line=PostalType.EnglishOnly?title.English:title.Chinese+" · "+title.French+" · "+title.English;
             if(code.Length>0)line=code+"   "+line;
             if(ending.Length>0)line+="   "+ending;
             PostalType.Text(g,line,chineseStyle?PostalType.Serif:PostalType.Sans,Area(2.8f,h-4.3f,w-5.6f,3),5.1f,false,true);

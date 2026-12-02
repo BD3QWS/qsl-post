@@ -97,9 +97,9 @@ class UiTests
                 "opening CN 07 from the catalog selects the native-size trilingual layout");
             Capture(studio,Path.Combine(output,"CN07-QSL三语版.png"));
             template.SelectedItem=english.Title;
-            Assert(template.Text==english.Title&&place.Visible&&Find(studio,"previewPageInfo").Text.Contains("210 × 105"),
-                "the English specimen remains selectable with its placement editor");
-            Capture(studio,Path.Combine(output,"CN07-UPU英文原式.png"));
+            Assert(template.Text==english.Title&&!place.Visible&&Find(studio,"previewPageInfo").Text.Contains("210 × 105"),
+                "the English QSL receipt remains selectable at its native size");
+            Capture(studio,Path.Combine(output,"CN07-QSL英文版.png"));
             studio.Close();
         });
         Button(main,"打开打印工作室").PerformClick();
@@ -314,7 +314,7 @@ class UiTests
                 var artwork=(ComboBox)Find(f,"printArtwork");
                 Assert(artwork.SelectedIndex==0&&!Button(f,"设置填报位置").Visible,"CP85 starts with the multilingual QSL layout");
                 artwork.SelectedIndex=1;
-                Assert(Button(f,"设置填报位置").Visible,"CP85 can switch to the UPU specimen and its placement editor");
+                Assert(artwork.Text=="英文版"&&!Button(f,"设置填报位置").Visible,"CP85 switches the language of the QSL layout");
                 Modal(d=>{Find(d,"Bag").Text=repo.Data.Bags[0].Id;Button(d,"保存").PerformClick();});
                 Button(f,"填写单据").PerformClick();
                 Capture(f,Path.Combine(output,"原规格CP85.png"));

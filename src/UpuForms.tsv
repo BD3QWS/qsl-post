@@ -8,7 +8,7 @@ upu-cn05bis-prio	CN 05bis	50	25	244	航空优先示意无成品标注；采用 5
 upu-cn06	CN 06	74	26	224	样张标注	item	保价卡片签		ItemId=扫描编号;Card=卡号;Value=登记价值			记录需特别交接的卡片及其自填价值。
 upu-cn06-mark	CN 06	37	13	224	样张标注	mark	保价	副标				配合保价主签贴在袋或封套上。
 upu-cn07	CN 07	210	105	267	样张标注；容差 2 mm	slip	QSL 收卡与交付回执	三语版	From=发卡台;To=接收台;Reference=交付单号;Date=记账日期;Card=卡号;Tracking=承运商单号;Qty=实收件数;Received=接收时间;Sign=签收人;AddressTo=回执寄送名址;CallTo=寄达呼号			记录卡片到局、交付和确认结果。
-upu-cn07-original	CN 07	210	105	267	样张标注；容差 2 mm	slip	UPU 收讫回执	英文原式	From=发卡台;To=接收台;Reference=交付单号;Date=记账日期;Card=卡号;Tracking=承运商单号;Qty=实收件数;Received=接收时间;Sign=签收人;AddressTo=回执寄送名址;CallTo=寄达呼号			按 UPU 英文样张填写收讫和交付资料。
+upu-cn07-original	CN 07	210	105	267	样张标注；容差 2 mm	slip	QSL 收卡与交付回执	英文版	From=发卡台;To=接收台;Reference=交付单号;Date=记账日期;Card=卡号;Tracking=承运商单号;Qty=实收件数;Received=接收时间;Sign=签收人;AddressTo=回执寄送名址;CallTo=寄达呼号			以英文填写 QSL 卡片的收讫和交付资料。
 upu-cn08	CN 08	210	297	350	样张标注	notice	国际 QSL 查单	正面	Case=查询单号;From=发查台;To=寄达台;CallFrom=发卡呼号;CallTo=收卡呼号;Card=卡片编号;Tracking=物流号码;Qso=通联 UTC;MHz=频率 MHz;Mode=模式;Rst=RST 发／收;AddressFrom=寄件名址;AddressTo=寄达名址;Date=发查日期;Subject=主题;Notes*=待核查事项;Attachment*=附证;Equipment=设备;Power=功率;Antenna=天线			立案追查未到卡、袋或交接异常。
 upu-cn08-back	CN 08	210	297	351	同一查单的反面；沿用正面标注规格	notice	国际 QSL 查单	背面	Case=原查单号;From=原发台;Via=中转台;To=寄达台;Dispatch=总封号;Bag=袋号;Tracking=物流号码;CaseState=处理状态;Received=接收时间;Date=答复日期;Reply*=中转与寄达答复;Remedy*=补寄／确认结果;Attachment*=交接证明;TransitReply*=中转局意见			留存中转和寄达端回查结果。
 upu-cn08-receipt	CN 08	210	297	352	样张标注	notice	QSL 查单收讫回执		Case=查单号;From=发查台;To=受理台;Date=受理日期;Card=卡号;Tracking=物流号码;Operator=受理人;CaseState=状态;Reply*=已受理事项与反馈期限			发回查询受理凭证。
