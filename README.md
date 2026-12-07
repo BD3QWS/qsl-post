@@ -48,3 +48,7 @@
 `--qa "输出目录" --data "独立测试资料目录"` 生成测试用样张和界面截图。`tools/ReviewArtifacts.py` 用于核对导出的原尺寸与条码、编制样张目录。开发测试依赖 PyMuPDF、pypdf、Pillow、NumPy 和 zxing-cpp。
 
 国际邮政单据版式来源为万国邮政联盟（UPU）《公约手册》2026 年 9 月版，内置单据按无线电 QSL 卡片业务改编。国内版式来自所提供的邮政表单样张。 [UPU《公约手册》](https://www.upu.int/UPU/media/upu/files/aboutUpu/acts/06-manualsInThreeVolumes/actInThreeVolumesConventionManual202609En.pdf) · [单据对应关系](docs/单据对应关系.md)
+
+## 开发协作
+
+项目由 BD3QWS 发起和维护，OpenAI Codex 参与代码实现、测试和发布准备。
