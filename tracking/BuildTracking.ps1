@@ -1,4 +1,4 @@
-param([Parameter(Mandatory)][string]$OutputDir)
+﻿param([Parameter(Mandatory)][string]$OutputDir)
 $ErrorActionPreference='Stop'
 $dependencyRoot=Join-Path $PSScriptRoot '..\work\v13-deps'
 function Get-Package([string]$Id,[string]$Version,[string]$Name,[string]$Expected) {
@@ -31,7 +31,7 @@ foreach($name in @('mscorlib','System','System.Core','System.Drawing','System.Wi
     $argsList+=('/r:'+(Join-Path $framework ($name+'.dll')))
 }
 $argsList+=$dependencies[0..1] | ForEach-Object { '/r:'+$_ }
-& $compiler @argsList (Join-Path $PSScriptRoot 'TrackingPane.cs')
+& $compiler @argsList (Join-Path $PSScriptRoot 'TrackingPane.cs') (Join-Path $PSScriptRoot '../src/ErrorLog.cs')
 if($LASTEXITCODE){throw 'Tracking viewer compilation failed.'}
 Copy-Item -LiteralPath $dependencies -Destination $target -Force
 Copy-Item -LiteralPath (Join-Path $sdk 'LICENSE.txt'),(Join-Path $sdk 'NOTICE.txt') -Destination $target -Force

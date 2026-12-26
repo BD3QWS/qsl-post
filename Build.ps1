@@ -1,4 +1,10 @@
-param([string]$OutputDir=(Join-Path $PSScriptRoot 'build'),[string]$FrameworkRefs='E:\Codex\2026-11-12\ui-win-11-win-11-windows\work\dependencies\net40\build\.NETFramework\v4.0',[string]$GuideExample=(Join-Path $PSScriptRoot 'docs\名址示例.xml'))
+﻿param([string]$OutputDir=(Join-Path $PSScriptRoot 'build'),[string]$FrameworkRefs=$env:QSL_NET40_REFS,[string]$GuideExample=(Join-Path $PSScriptRoot 'docs\名址示例.xml'))
+if(!$FrameworkRefs){
+    $FrameworkRefs=Join-Path $PSScriptRoot 'work/net40'
+    if(!(Test-Path (Join-Path $FrameworkRefs 'mscorlib.dll'))){
+        $FrameworkRefs=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.0'
+    }
+}
 $ErrorActionPreference='Stop'
 $compiler=Join-Path $env:WINDIR 'Microsoft.NET\Framework\v4.0.30319\csc.exe'
 if(!(Test-Path -LiteralPath (Join-Path $FrameworkRefs 'mscorlib.dll'))){throw 'Pass -FrameworkRefs pointing to Microsoft .NET Framework 4.0 reference assemblies.'}
@@ -15,6 +21,7 @@ $art=(Join-Path $output 'FormArt.resources')
 $writer=New-Object System.Resources.ResourceWriter($art)
 try {
     foreach($plate in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src\FormArt') -Filter '*.png') {
+        if($plate.Name -like 'upu-*.png'){continue}
         $writer.AddResource($plate.BaseName,[IO.File]::ReadAllBytes($plate.FullName))
     }
 } finally {$writer.Dispose()}

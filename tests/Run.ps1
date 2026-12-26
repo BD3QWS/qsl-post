@@ -1,4 +1,10 @@
-param([string]$Root=(Join-Path $PSScriptRoot '..\work\tests'),[string]$FrameworkRefs='E:\Codex\2026-11-12\ui-win-11-win-11-windows\work\dependencies\net40\build\.NETFramework\v4.0')
+﻿param([string]$Root=(Join-Path $PSScriptRoot '..\work\tests'),[string]$FrameworkRefs=$env:QSL_NET40_REFS)
+if(!$FrameworkRefs){
+    $FrameworkRefs=Join-Path $PSScriptRoot '../work/net40'
+    if(!(Test-Path (Join-Path $FrameworkRefs 'mscorlib.dll'))){
+        $FrameworkRefs=Join-Path ([Environment]::GetFolderPath('ProgramFilesX86')) 'Reference Assemblies\Microsoft\Framework\.NETFramework\v4.0'
+    }
+}
 $ErrorActionPreference='Stop'
 $project=(Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
 & (Join-Path $project 'Build.ps1') -FrameworkRefs $FrameworkRefs

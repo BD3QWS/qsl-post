@@ -1,15 +1,21 @@
-param(
+﻿param(
     [string]$Payload=(Join-Path $PSScriptRoot '..\build\release'),
     [string]$Output,
-    [string]$Makensis='E:\Codex\2026-11-12\ui-win-11-win-11-windows\work\installer\nsis-3.13\makensis.exe',
+    [string]$Makensis=$env:QSL_MAKENSIS,
     [string]$CertificateThumbprint,
     [string]$SignTool,
     [string]$TimestampServer='http://timestamp.digicert.com'
 )
 $ErrorActionPreference='Stop'
+if(!$Makensis){
+    $Makensis=Join-Path $PSScriptRoot '..\work\nsis\makensis.exe'
+    if(!(Test-Path -LiteralPath $Makensis)){
+        $Makensis=(Get-Command makensis.exe -ErrorAction Stop).Source
+    }
+}
 $payloadPath=(Resolve-Path -LiteralPath $Payload).Path
 if(!$Output) {
-    $Output=Join-Path $PSScriptRoot '..\outputs\1.4.8\QSLPost-Setup-1.4.8.exe'
+    $Output=Join-Path $PSScriptRoot '..\outputs\2.0.0\QSLPost-Setup-2.0.0.exe'
 }
 $outputPath=[IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Path (Split-Path -Parent $outputPath) -Force | Out-Null

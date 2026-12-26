@@ -1,143 +1,43 @@
----
-name: "QSL 邮务台"
-description: "浅蓝与淡紫玻璃围绕清晰可读的 Windows 邮务工作区。"
-colors:
-  blue: "#1c5bb3"
-  blue-button-top: "#3171c6"
-  blue-button-bottom: "#174d9a"
-  backdrop-blue: "#cfe7f7"
-  backdrop-lavender: "#e1ddf6"
-  ink: "#193048"
-  quiet: "#4a5f75"
-  tint: "#e1edfa"
-  glass-top: "#ffffffd3"
-  glass-bottom: "#f5faffa5"
-  glass-edge: "#ffffffe6"
-  table-header: "#e8f0fa"
-  table-row: "#f9fcff"
-  table-alternate: "#f1f7fd"
-  table-line: "#e3ebf4"
-  table-selected: "#d6e8fe"
-  table-selected-ink: "#124077"
-  preview-matte: "#d6e3f1"
-  white: "#ffffff"
-  print-ink: "#000000"
-typography:
-  headline:
-    fontFamily: "Microsoft YaHei UI"
-    fontSize: "26pt"
-    fontWeight: 700
-  title:
-    fontFamily: "Microsoft YaHei UI"
-    fontSize: "15pt"
-    fontWeight: 700
-  body:
-    fontFamily: "Microsoft YaHei UI"
-    fontSize: "10pt"
-    fontWeight: 400
-  table-body:
-    fontFamily: "Microsoft YaHei UI"
-    fontSize: "9.5pt"
-    fontWeight: 400
-  label:
-    fontFamily: "Microsoft YaHei UI"
-    fontSize: "9pt"
-    fontWeight: 700
-rounded:
-  panel: "18px"
-  button: "16px"
-spacing:
-  action-gap: "9px"
-  panel-inset: "18px"
-components:
-  button-primary:
-    textColor: "{colors.white}"
-    typography: "{typography.body}"
-    rounded: "{rounded.button}"
-    height: "38px"
-  button-secondary:
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.button}"
-    height: "38px"
-  navigation-item:
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.button}"
-    width: "160px"
-    height: "45px"
-  input:
-    backgroundColor: "{colors.white}"
-    textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    height: "30px"
-  glass-panel:
-    rounded: "{rounded.panel}"
-    padding: "{spacing.panel-inset}"
-  ledger-row:
-    backgroundColor: "{colors.table-row}"
-    textColor: "{colors.ink}"
-    typography: "{typography.table-body}"
-    height: "37px"
-  ledger-row-selected:
-    backgroundColor: "{colors.table-selected}"
-    textColor: "{colors.table-selected-ink}"
-  print-preview:
-    backgroundColor: "{colors.preview-matte}"
----
+﻿# QSL 邮务台 2.0.0 界面规范
 
-# Design System: QSL 邮务台
+## 工作区
 
-## Overview
+采用系统标题栏和中性浅色工作区。背景 #F3F5F8，导航面板 #EDF1F6，内容面板 #FFFFFF。面板使用 9 px 圆角和 1 px #DDE3EC 描边。使用间距和结构区分层级。背景使用纯色绘制。
 
-**Creative North Star: "现代液态玻璃"**
+## 字体与尺寸
 
-延续 QSL 卡片工坊和肥龙量化的 Windows 桌面风格。浅蓝到淡紫的底色贯穿窗口，半透明白色工作面承托台账和表单。深蓝标题和大面积实底让呼号、编号和状态可以连续扫读。
+依次尝试 Microsoft YaHei UI、Microsoft YaHei、Tahoma、SimSun。页面标题 18 pt 粗体，区块标题 12 pt 粗体，正文与表格 9.5 pt，辅助文字 8.5 pt。手册目录和阅读正文使用独立的大字阅读规格。所有设计尺寸以 96 DPI 为基准。窗口首次加载时按系统 DPI 换算。最大化、还原及拖动边缘时由停靠、锚定和表格布局分配空间。
 
-- 玻璃导航、工具栏按钮和容器使用细白边。
-- 表格、下拉框和页面预览使用实底。
-- 单据使用白纸、黑字和细表线，保留实际纸张比例。
+## 操作
 
-## Colors
+主按钮使用 #1D56B8 和白字，指针悬停时使用 #174799，按下时使用 #123A7D。次要按钮使用白色、#CBD5E1 描边和 #1E293B 正文，悬停底色 #F1F5F9。按钮圆角 6 px，键盘焦点可见。
 
-### Primary
+导航默认透出面板底色，悬停使用 #E2E8F0。当前页使用 #E0ECFF 底色、3 px 蓝色竖线及蓝色粗体文字和图标。
 
-蓝色渐变标记登记、导出 PDF 等主要动作。实蓝用于时间轴节点和浅色按钮上的焦点描边。导航选中与表格选中各使用相应的浅蓝填充。
+## 输入
 
-### Neutral
+InputFrame 提供 6 px 圆角、7 px 水平内边距和 #CBD5E1 描边。获得焦点时描边使用 #1D56B8。原生文本框和数字控件关闭边框，下拉框裁去外沿。保留原生编辑、输入法、键盘和无障碍名称。字段名位于输入区上方，录入示例放在手册中。
 
-深蓝墨色用于正文和列值，灰蓝用于提示、状态栏和表头。背景从浅蓝过渡到淡紫，叠加两处柔和光晕。纸张预览的蓝灰底衬托白纸轮廓。
+登记卡片按基础与通联信息、邮务与设备、收寄名址分组。长表单滚动时保存和取消始终可见。
 
-**The Opaque Tables Rule.** 表头、普通行、交替行和选中行使用不透明底色。
+## 台账和打印
 
-## Typography
+表头 #F8FAFC，下沿 #CBD5E1。表格行高 34 px，分隔线 #EEF2F6。选中行采用 #E8F1FD 底色与 #123A7D 前景。切换页面后先恢复筛选，再按记录编号恢复选中项和滚动位置。扫码或新建后的明确定位优先。
 
-界面采用 Microsoft YaHei UI，窗口标题为粗体（26 pt），打印工作室标题为粗体（23 pt），详情标题为粗体（15 pt）。通用输入和按钮为常规（10 pt），台账列值为常规（9.5 pt），表头与打印设置标签为粗体（9 pt）。扫码提示和时间轴细节为常规（8 pt）。字号在代码中以 `96/72` 换算为绘制像素。纸面文字使用 Microsoft YaHei，由单据模板指定字号。
+时间线按详情文字量计算高度，可滚动到最后一项。打印工作室参数区独立滚动，预览区域随窗口伸展。单据纸张的毫米尺寸与桌面显示缩放独立。
 
-## Layout
+## 验收
 
-主窗口默认打开尺寸为 1440 × 910 px，最小尺寸为 1060 × 700 px，启动时按显示器的工作区限制窗口大小。固定的 206 px 导航列配合可伸展的工作区，导航在较矮的工作区可以纵向滚动。标题宽度随窗口调整，右上角为 320 px 的扫码区域。台账列表与详情采用 74:26 的分栏。
+在 96、120、144 DPI 下分别检查常规、最小可调整尺寸和最大化窗口。核对所有导航页、手册、打印工作室和分组登记窗口。重点观察文字基线、输入边缘、数值按钮、长列表与底部操作栏。用隔离台账验证登记、回读、切页、预览和打印设置。
 
-打印工作室默认打开尺寸为 1320 × 880 px，最小尺寸为 1050 × 690 px。左侧 330 px 设置列可垂直滚动，输入框随设置列的可用宽度调整。右侧预览随窗口伸展，纸张按比例缩放。预览页脚显示正反面、页码和纸张毫米尺寸。
+## 2.0.0 交互约定
 
-## Elevation & Depth
+首次引导使用系统标题栏、白色内容区和底部固定操作栏。第一步登记台站，第二步核对资料目录。允许跳过，不写入示例。呼号候选放在输入框下方，经选择后写入名址。
 
-GDI+ 缓存按窗口尺寸绘制的渐变和光晕。玻璃容器叠加半透明白色渐变、1 px 高光轮廓和一层低透明度蓝灰底影。按钮悬停和焦点状态通过重绘显示。
+常用单据优先显示。完整目录按业务类别检索，明细编辑表格沿用台账的表头、分隔线与选中色。最大化增加可见行数和画布面积，不随窗口宽度分档放大字号或按钮。
 
-**The Paper Preview Rule.** 纸面保持黑白单据样式，玻璃效果用于预览周围的界面。
+PDF 导出及目录迁移使用模态进度窗，任务在后台运行。发生错误时提供日志目录入口。安装器请求管理员权限以支持自定义目录覆盖升级。卸载默认保留数据，清理需要勾选和二次确认。
 
-## Shapes
+## 外观
 
-玻璃容器圆角为 18 px，常规按钮圆角最大为 16 px。台账、表单输入和纸面保留方角。导航采用 21 px GDI+ 线描图标和中文文字，应用图标为原创信封与电波图形。图标来源记录在 `docs/QslPost-icon.png.json`。
-
-## Components
-
-- **按钮和导航。** 主要按钮使用蓝色渐变和白字，次要按钮使用半透明浅色渐变和深蓝字。导航选中使用淡蓝渐变，键盘焦点使用内侧点线。
-- **输入与扫码。** 文本框、下拉框、数字输入和复选框沿用 WinForms 交互。右上角原生文本框支持键盘式扫码枪。`Ctrl+F` 聚焦并选中当前输入，回车查询卡号、袋号或物流号。
-- **台账与时间轴。** 表头 39 px，标准行 37 px，交替行有浅蓝底和水平细分隔线。整行选择后在邻侧展示记录资料和操作时间轴，时间轴使用实蓝节点与细连线。
-- **纸张预览。** 毫米坐标生成白底单据、黑色表线和字迹以及适用模板的 Code 128 条码。A4 和自定义纸张共用模板排版，100% 对应模板成品尺寸。
-
-## Do's and Don'ts
-
-- **Do** 为新台账沿用不透明表头、交替行和整行选中态。
-- **Do** 在打印界面保留纸张尺寸、缩放和页码，并按实际尺寸绘制单据。
+默认跟随系统，支持手动浅色和深色。深色窗口底色 #121821，导航 #18202C，工作区 #1E2632，正文 #E6EDF6，选中行 #2A4668。仅切换界面与预览画布，单据纸面和打印输出不随外观改变。
