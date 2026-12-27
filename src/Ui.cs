@@ -163,6 +163,16 @@ public static class Ui
                                       BackColor = Color.Transparent,
                                       AutoScroll = true };
     }
+    public static FlowLayoutPanel WrappingToolbar(int height = 52)
+    {
+        var bar = Toolbar();
+        bar.AutoScroll = false;
+        bar.WrapContents = true;
+        bar.MinimumSize = new Size(0, height);
+        bar.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+        bar.AutoSize = true;
+        return bar;
+    }
     public static DataGridView Grid()
     {
         var g = new SurfaceGrid { Dock = DockStyle.Fill,
@@ -206,6 +216,10 @@ public static class Ui
     }
     public static void FitColumns(DataGridView grid, params string[] samples)
     {
+        // Configure proportional weights before Fill starts reallocating adjacent columns.
+        grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.None;
+        grid.RowsDefaultCellStyle.WrapMode = DataGridViewTriState.True;
+        grid.DefaultCellStyle.WrapMode = DataGridViewTriState.True;
         var flags = TextFormatFlags.SingleLine | TextFormatFlags.NoPadding;
         var header = grid.ColumnHeadersDefaultCellStyle;
         using (var drawing = grid.CreateGraphics())
@@ -219,10 +233,29 @@ public static class Ui
                 int headerWidth =
                     TextRenderer.MeasureText(drawing, column.HeaderText, header.Font, Size.Empty, flags).Width +
                     header.Padding.Horizontal;
-                column.MinimumWidth = Math.Max(textWidth, headerWidth) + 9;
-                column.FillWeight = column.MinimumWidth;
+                // Keep headings visible even when the sample values require more room.
+                column.MinimumWidth = headerWidth + 9;
+                column.FillWeight = Math.Max(textWidth, headerWidth) + 9;
             }
         }
+        grid.AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill;
+        // GDI word wrapping does not split long identifiers. Leave the underlying
+        // value untouched so sorting, selection and scanning still use the full ID.
+        grid.CellFormatting += (sender, e) =>
+        {
+            var value = e.Value as string;
+            if (e.RowIndex < 0 || e.ColumnIndex < 1 || value == null || value.Length < 13 ||
+                value.IndexOfAny(new[] { ' ', '\r', '\n' }) >= 0)
+                return;
+            int room = grid.Columns[e.ColumnIndex].Width - e.CellStyle.Padding.Horizontal - 6;
+            if (room < 1 || TextRenderer.MeasureText(value, e.CellStyle.Font, Size.Empty, flags).Width <= room)
+                return;
+            int cut = value.LastIndexOf('-') + 1;
+            if (cut < 4 || cut >= value.Length - 1)
+                cut = value.Length / 2;
+            e.Value = value.Insert(cut, Environment.NewLine);
+            e.FormattingApplied = true;
+        };
     }
     public static string Selected(DataGridView g)
     {
@@ -349,6 +382,7 @@ public class GlassForm : Form
     public GlassForm()
     {
         LayoutScale = 1;
+        SetStyle(Surface.BufferedStyles, true);
         DoubleBuffered = true;
         Font = Ui.Font(9.5f, false);
         ForeColor = Ui.Ink;
@@ -453,6 +487,9 @@ public static class UiSnapshot
 }
 internal static class Surface
 {
+    internal const ControlStyles BufferedStyles = ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint |
+                                                  ControlStyles.OptimizedDoubleBuffer |
+                                                  ControlStyles.ResizeRedraw;
     internal static void PaintBehind(Control child, PaintEventArgs e)
     {
         Paint(e.Graphics, e.ClipRectangle, child.Parent, child.Location, child.BackColor);
@@ -461,7 +498,7 @@ internal static class Surface
     {
         if (parent == null)
         {
-            using (var b = new SolidBrush(fallback.A == 255 ? fallback : Color.FromArgb(243, 245, 248)))
+            using (var b = new SolidBrush(fallback.A == 255 ? fallback : Appearance.Canvas))
                 g.FillRectangle(b, clip);
             return;
         }
@@ -484,9 +521,7 @@ public class SurfacePanel : Panel
 {
     public SurfacePanel()
     {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.SupportsTransparentBackColor,
-                 true);
+        SetStyle(Surface.BufferedStyles | ControlStyles.SupportsTransparentBackColor, true);
     }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
@@ -497,9 +532,7 @@ public class SurfaceFlowPanel : FlowLayoutPanel
 {
     public SurfaceFlowPanel()
     {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.SupportsTransparentBackColor,
-                 true);
+        SetStyle(Surface.BufferedStyles | ControlStyles.SupportsTransparentBackColor, true);
     }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
@@ -510,9 +543,7 @@ public class SurfaceTablePanel : TableLayoutPanel
 {
     public SurfaceTablePanel()
     {
-        SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.SupportsTransparentBackColor,
-                 true);
+        SetStyle(Surface.BufferedStyles | ControlStyles.SupportsTransparentBackColor, true);
     }
     protected override void ScaleControl(SizeF factor, BoundsSpecified specified)
     {
@@ -536,9 +567,7 @@ public class GlassLabel : Label
     internal bool HideWhenClipped { get; set; }
     public GlassLabel()
     {
-        SetStyle(ControlStyles.OptimizedDoubleBuffer | ControlStyles.AllPaintingInWmPaint |
-                     ControlStyles.ResizeRedraw,
-                 true);
+        SetStyle(Surface.BufferedStyles, true);
     }
     protected override void OnPaintBackground(PaintEventArgs e)
     {
@@ -657,9 +686,7 @@ public class GlassButton : Button
     }
     public GlassButton()
     {
-        SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.AllPaintingInWmPaint | ControlStyles.SupportsTransparentBackColor |
-                     ControlStyles.Opaque,
+        SetStyle(Surface.BufferedStyles | ControlStyles.SupportsTransparentBackColor | ControlStyles.Opaque,
                  true);
         BackColor = Color.Transparent;
         FlatStyle = FlatStyle.Flat;
@@ -1048,9 +1075,7 @@ public class Timeline : ScrollableControl
     public Timeline()
     {
         AutoScroll = true;
-        SetStyle(ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer |
-                     ControlStyles.SupportsTransparentBackColor,
-                 true);
+        SetStyle(Surface.BufferedStyles | ControlStyles.SupportsTransparentBackColor, true);
         BackColor = Color.Transparent;
     }
     readonly List<int> heights = new List<int>();

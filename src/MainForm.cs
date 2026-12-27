@@ -117,6 +117,16 @@ public partial class MainForm : GlassForm
             }
         };
         main.Controls.Add(top);
+        main.ClientSizeChanged += (s, e) =>
+        {
+            if (!IsHandleCreated)
+                return;
+            bool compact = main.ClientSize.Height < WindowLayout.Pixels(620, LayoutScale);
+            top.Height = WindowLayout.Pixels(compact ? 76 : 100, LayoutScale);
+            pageTitle.Height = WindowLayout.Pixels(compact ? 39 : 50, LayoutScale);
+            pageSubtitle.Height = WindowLayout.Pixels(compact ? 27 : 31, LayoutScale);
+            searchWrap.Padding = WindowLayout.Spacing(new Padding(0, compact ? 4 : 12, 20, 0), LayoutScale);
+        };
         content = new SurfacePanel { Dock = DockStyle.Fill, BackColor = Color.Transparent };
         main.Controls.Add(content);
         content.BringToFront();
@@ -171,7 +181,7 @@ public partial class MainForm : GlassForm
         readonly List<string> filters = new List<string>();
         readonly List<string[]> ids = new List<string[]>();
         readonly List<int> offsets = new List<int>();
-        static IEnumerable<Control> Items(Control root)
+        internal static IEnumerable<Control> Items(Control root)
         {
             foreach (Control item in root.Controls)
             {
@@ -221,7 +231,8 @@ public partial class MainForm : GlassForm
                     foreach (var row in matches)
                         row.Selected = true;
                 }
-                if (offsets[index] >= 0 && offsets[index] < grid.Rows.Count)
+                if (offsets[index] >= 0 && offsets[index] < grid.Rows.Count &&
+                    grid.DisplayedRowCount(false) > 0 && grid.FirstDisplayedScrollingRowIndex != offsets[index])
                     grid.FirstDisplayedScrollingRowIndex = offsets[index];
                 index++;
             }
@@ -239,15 +250,30 @@ public partial class MainForm : GlassForm
         foreach (var b in navigation)
         {
             b.Selected = b.Text == target;
-            b.Invalidate();
         }
-        content.SuspendLayout();
+        WindowLayout.SwapPage(content, () => BuildPage(target),
+                              () =>
+                              {
+                                  // A grid populated on a hidden page may not get an initial current cell.
+                                  foreach (var grid in PageState.Items(content).OfType<DataGridView>())
+                                      if (grid.CurrentCell == null && grid.Rows.Count > 0)
+                                          grid.CurrentCell = grid.Rows[0].Cells.Cast<DataGridViewCell>().First(
+                                              cell => cell.Visible);
+                                  PageState previous;
+                                  if (!explicitSearch && states.TryGetValue(target, out previous))
+                                      previous.Restore(content);
+                              });
+    }
+    void BuildPage(string target)
+    {
+
         foreach (Control child in content.Controls.Cast<Control>().ToArray())
         {
+            child.Visible = false;
             content.Controls.Remove(child);
             child.Dispose();
         }
-        content.ResumeLayout();
+
         pageTitle.Text = target == "总览" ? "收发工作台" : target;
         var stationName = repo.Data.Settings.Organization;
         pageSubtitle.Text = demo ? "演示资料"
@@ -283,22 +309,24 @@ public partial class MainForm : GlassForm
         InputFrame.Install(content);
         Appearance.Apply(content);
         foreach (Control child in content.Controls)
+        {
             WindowLayout.Scale(child, LayoutScale);
-        PageState previous;
-        if (!explicitSearch && states.TryGetValue(target, out previous))
-            previous.Restore(content);
+            // Dock dimensions belong to the host, not to the design-time DPI.
+            child.Bounds = content.ClientRectangle;
+            child.Visible = true;
+        }
     }
     GlassPanel Surface()
     {
-        var panel =
-            new GlassPanel { Dock = DockStyle.Fill, Padding = new Padding(18), Margin = new Padding(0) };
+        var panel = new GlassPanel { Visible = false, Dock = DockStyle.Fill, Padding = new Padding(18),
+                                     Margin = new Padding(0) };
         content.Controls.Add(panel);
         return panel;
     }
     void Overview()
     {
         var surface = Surface();
-        var actions = Ui.Toolbar();
+        var actions = Ui.WrappingToolbar();
         actions.Controls.Add(Ui.Button("登记卡片", () => EditCard(null), true));
         actions.Controls.Add(Ui.Button("建立邮袋", CreateBag, false));
         actions.Controls.Add(Ui.Button("生成单据", () => Navigate("单据中心"), false));
@@ -331,6 +359,13 @@ public partial class MainForm : GlassForm
             summary.Controls.Add(p, i, 0);
         }
         surface.Controls.Add(summary);
+        surface.ClientSizeChanged += (s, e) =>
+        {
+            bool compact = surface.ClientSize.Height < WindowLayout.Pixels(435, LayoutScale);
+            summary.Height = WindowLayout.Pixels(compact ? 76 : 104, LayoutScale);
+            summary.Padding = WindowLayout.Spacing(
+                compact ? new Padding(0, 2, 0, 2) : new Padding(0, 15, 0, 10), LayoutScale);
+        };
         summary.BringToFront();
         actions.BringToFront();
         var body = new SurfaceTablePanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1,
@@ -381,16 +416,20 @@ public partial class MainForm : GlassForm
     void CardsPage()
     {
         var panel = Surface();
-        var toolbar = Ui.Toolbar();
+        var toolbar = Ui.WrappingToolbar();
         var edit = Ui.Button("修改", () => EditCard(RequireCard()), false);
         var assign = Ui.Button("装入邮袋", () => AssignCards(Ui.SelectedIds(cardsGrid)), false);
         var label = Ui.Button("打印标签", () => OpenPrint("cardlabel", null, RequireCard(), null), false);
         toolbar.Controls.AddRange(new Control[] { Ui.Button("登记卡片", () => EditCard(null), true), edit,
                                                   Ui.Button("导入", ImportCards, false),
                                                   Ui.Button("导出 CSV", ExportCards, false), assign, label });
+        foreach (Control action in toolbar.Controls)
+        {
+            action.Width = Math.Max(78, TextRenderer.MeasureText(action.Text, action.Font).Width + 18);
+            action.Margin = new Padding(0, 0, 6, 4);
+        }
         panel.Controls.Add(toolbar);
-        var filters = Ui.Toolbar();
-        filters.Height = 72;
+        var filters = Ui.WrappingToolbar(72);
         var search = Ui.Input(cardFilter);
         search.Name = "cardSearch";
         search.Width = 220;
@@ -402,11 +441,11 @@ public partial class MainForm : GlassForm
                                      "已交付", "已作废" });
         state.Name = "cardState";
         state.Width = 124;
-        filters.Controls.Add(FilterControl("卡号 / 呼号 / 袋号", search, 220));
+        filters.Controls.Add(FilterControl("卡号 / 呼号 / 袋号", search, 196));
         filters.Controls.Add(FilterControl("进出口方向", direction, 114));
         filters.Controls.Add(FilterControl("卡片状态", state, 124));
         var count = Ui.Label("", 9, false);
-        count.Width = 160;
+        count.Width = 108;
         count.Height = 36;
         count.Margin = new Padding(0, 25, 0, 0);
         count.TextAlign = ContentAlignment.MiddleLeft;
@@ -416,8 +455,8 @@ public partial class MainForm : GlassForm
         toolbar.BringToFront();
         var split = new SurfaceTablePanel { Dock = DockStyle.Fill, ColumnCount = 2, RowCount = 1,
                                             BackColor = Color.Transparent };
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 74));
-        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 26));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 72));
+        split.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 28));
         split.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
         panel.Controls.Add(split);
         split.BringToFront();
@@ -425,7 +464,7 @@ public partial class MainForm : GlassForm
         Ui.Columns(cardsGrid, "id", "卡片编号", "原寄呼号", "寄达呼号", "UTC", "状态");
         split.Controls.Add(cardsGrid, 0, 0);
         Ui.FitColumns(cardsGrid, "QSL-00000000-000000", "DEMO/A", "DEMO/B", "0000-00-00 00:00", "待封发");
-        var detail = new SurfacePanel { Dock = DockStyle.Fill, Padding = new Padding(20, 8, 0, 0),
+        var detail = new SurfacePanel { Dock = DockStyle.Fill, Padding = new Padding(10, 8, 0, 0),
                                         BackColor = Color.Transparent };
         var title = Ui.Label("", 12, true);
         title.Name = "cardDetailTitle";
@@ -452,10 +491,24 @@ public partial class MainForm : GlassForm
             cardActions[n].Margin = new Padding(2, 3, 2, 3);
             bottom.Controls.Add(cardActions[n], n % 2, n / 2);
         }
-        detail.Controls.Add(timeline);
-        detail.Controls.Add(meta);
-        detail.Controls.Add(title);
+        // Keep actions reachable even on low-height screens at 150% DPI.
+        var viewport =
+            new SurfacePanel { Dock = DockStyle.Fill, AutoScroll = true, BackColor = Color.Transparent };
+        var details = new SurfacePanel { Dock = DockStyle.Top, BackColor = Color.Transparent };
+        details.Controls.Add(timeline);
+        details.Controls.Add(meta);
+        details.Controls.Add(title);
+        viewport.Controls.Add(details);
+        viewport.ClientSizeChanged += (s, e) =>
+        {
+            int height = Math.Max(viewport.ClientSize.Height,
+                                  title.Height + meta.Height + WindowLayout.Pixels(88, LayoutScale));
+            if (details.Height != height)
+                details.Height = height;
+        };
+        detail.Controls.Add(viewport);
         detail.Controls.Add(bottom);
+        viewport.BringToFront();
         split.Controls.Add(detail, 1, 0);
         Action refreshDetails = () =>
         {
@@ -637,7 +690,7 @@ public partial class MainForm : GlassForm
     void TrackingPage()
     {
         var panel = Surface();
-        var bar = Ui.Toolbar();
+        var bar = Ui.WrappingToolbar();
         bar.Controls.Add(Ui.Button("绑定物流", () => EditShipment(null, "", ""), false));
         bar.Controls.Add(Ui.Button("免费查询", OpenTrackingWeb, true));
         bar.Controls.Add(Ui.Button("保存进度", () => RecordProgress(RequireShipment()), false));
@@ -652,8 +705,8 @@ public partial class MainForm : GlassForm
         split.BringToFront();
         shipGrid = Ui.Grid();
         Ui.Columns(shipGrid, "id", "物流单号", "承运商 / 分段", "关联对象", "物流状态", "最后更新");
-        shipGrid.Columns[1].FillWeight = 125;
-        shipGrid.Columns[3].FillWeight = 160;
+        Ui.FitColumns(shipGrid, "RR123456789CN", "邮政 / 国际运输", "QSL-00000000-000000", "已妥投",
+                      "0000-00-00 00:00");
         foreach (var s in repo.Data.Shipments.AsEnumerable().Reverse())
             shipGrid.Rows.Add(s.Id, s.Number, s.CarrierName + " / " + s.Leg,
                               s.CardId.Length > 0 ? s.CardId : FindBag(s.BagId).DisplayNumber, s.Status,

@@ -15,7 +15,7 @@ if(!$Makensis){
 }
 $payloadPath=(Resolve-Path -LiteralPath $Payload).Path
 if(!$Output) {
-    $Output=Join-Path $PSScriptRoot '..\outputs\2.0.0\QSLPost-Setup-2.0.0.exe'
+    $Output=Join-Path $PSScriptRoot '..\outputs\2.0.1\QSLPost-Setup-2.0.1.exe'
 }
 $outputPath=[IO.Path]::GetFullPath($Output)
 New-Item -ItemType Directory -Path (Split-Path -Parent $outputPath) -Force | Out-Null

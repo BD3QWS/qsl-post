@@ -1,4 +1,4 @@
-﻿# QSL 邮务台 2.0.0
+﻿# QSL 邮务台 2.0.1
 
 原生 Windows QSL 卡片收发、封发、交接、物流追溯与单据输出软件。首次启动建立空台账。向导先登记本台资料，再确认资料目录。可跳过并在设置页补填。
 
@@ -28,7 +28,7 @@ PDF 导出和资料迁移在后台运行。打印偏好与填报位置保存于 
 .\installer\BuildInstaller.ps1 -Payload '.\build\release' -Makensis 'C:\tools\nsis\makensis.exe'
 ```
 
-安装包输出到 `outputs/2.0.0/QSLPost-Setup-2.0.0.exe`。
+安装包输出到 `outputs/2.0.1/QSLPost-Setup-2.0.1.exe`。
 
 默认构建把通用名址示例嵌入使用手册。可以通过 `-GuideExample` 指定自用的 XML 文件，将该文件保存在仓库之外。根节点为 `Contact`，可填写 `Callsign`、`Name`、`Address`、`PostalCode`、`Phone`、`Email`、`EnglishName` 和 `EnglishAddress`。
 

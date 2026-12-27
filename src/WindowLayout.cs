@@ -53,6 +53,40 @@ internal static class WindowLayout
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr handle, int message, IntPtr wParam, IntPtr lParam);
 
+    [DllImport("user32.dll")]
+    static extern bool RedrawWindow(IntPtr handle, IntPtr rect, IntPtr region, uint flags);
+    const uint AllChildren = 0x0080, UpdateNow = 0x0100;
+    // WM_SETREDRAW alters WS_VISIBLE. Never send it to a hidden or uncreated workspace.
+    internal static void SwapPage(Control host, Action build, Action restore)
+    {
+        IntPtr handle = host.IsHandleCreated && host.Visible ? host.Handle : IntPtr.Zero;
+        if (handle != IntPtr.Zero)
+            SendMessage(handle, SetRedraw, IntPtr.Zero, IntPtr.Zero);
+        try
+        {
+            host.SuspendLayout();
+            try
+            {
+                build();
+            }
+            finally
+            {
+                host.ResumeLayout(true);
+            }
+            restore();
+        }
+        finally
+        {
+            if (handle != IntPtr.Zero && host.IsHandleCreated && host.Handle == handle)
+            {
+                SendMessage(handle, SetRedraw, new IntPtr(1), IntPtr.Zero);
+                host.Invalidate(true);
+                host.Update();
+                // Flush pending child paints before returning to the message loop.
+                RedrawWindow(handle, IntPtr.Zero, IntPtr.Zero, AllChildren | UpdateNow);
+            }
+        }
+    }
     public static int Pixels(int value, float scale)
     {
         return (int)Math.Round(value * scale);
@@ -163,7 +197,10 @@ internal sealed class SurfaceGridRow : DataGridViewRow
     public override int GetPreferredHeight(int rowIndex, DataGridViewAutoSizeRowMode autoSizeRowMode,
                                            bool fixedWidth)
     {
-        return Math.Max(MinimumHeight, DataGridView.RowTemplate.Height);
+        int normal = Math.Max(MinimumHeight, DataGridView.RowTemplate.Height);
+        if (DataGridView.DefaultCellStyle.WrapMode != DataGridViewTriState.True)
+            return normal;
+        return Math.Max(normal, base.GetPreferredHeight(rowIndex, autoSizeRowMode, true));
     }
 }
 
@@ -171,6 +208,8 @@ internal sealed class SurfaceGrid : DataGridView
 {
     public SurfaceGrid()
     {
+        SetStyle(Surface.BufferedStyles, true);
+        DoubleBuffered = true;
         ColumnHeadersBorderStyle = DataGridViewHeaderBorderStyle.None;
         RowTemplate = new SurfaceGridRow { Height = 34 };
         AutoSizeRowsMode = DataGridViewAutoSizeRowsMode.DisplayedCellsExceptHeaders;

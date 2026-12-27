@@ -13,6 +13,7 @@ internal sealed class InputFrame : Panel
     InputFrame(Control input)
     {
         editor = input;
+        SetStyle(Surface.BufferedStyles | ControlStyles.SupportsTransparentBackColor, true);
         DoubleBuffered = true;
         BackColor = Color.Transparent;
         TabStop = false;
@@ -60,6 +61,10 @@ internal sealed class InputFrame : Panel
                 lastClip = clip;
             }
         }
+    }
+    protected override void OnPaintBackground(PaintEventArgs e)
+    {
+        Surface.PaintBehind(this, e);
     }
     protected override void OnPaint(PaintEventArgs e)
     {

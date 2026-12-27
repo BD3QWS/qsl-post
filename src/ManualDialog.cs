@@ -20,7 +20,7 @@ public sealed class ManualDialog : GlassForm
 
     public ManualDialog()
     {
-        Text = "使用手册 · QSL 邮务台 2.0.0";
+        Text = "使用手册 · QSL 邮务台 2.0.1";
         Size = new Size(1160, 810);
         MinimumSize = new Size(850, 650);
         Padding = new Padding(22, 22, 22, 22);

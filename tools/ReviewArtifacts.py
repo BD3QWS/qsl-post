@@ -101,7 +101,7 @@ def review(qa, release, manual, driver):
     release.mkdir(parents=True, exist_ok=True)
     review_dir = qa / "review"
     review_dir.mkdir(exist_ok=True)
-    contents = ["# QSL 邮务台 2.0.0 · 原式尺寸与样张目录",
+    contents = ["# QSL 邮务台 2.0.1 · 原式尺寸与样张目录",
                 "", "成品规格按宽 × 高列出，单位为毫米。样张页码对应同目录的原尺寸混合页 PDF。"
                 "样张中的通联、运单与流转均为演示记录。", "",
                 "UPU 依据为 2026 年 9 月《公约手册》，表单目录印刷页 XXXIX–XLII。"
@@ -145,7 +145,7 @@ def review(qa, release, manual, driver):
     assert current == len(reader.pages)
     with pymupdf.open(aggregate) as sample:
         sample.set_toc(toc)
-        sample.set_metadata({"title": "QSL 邮务台 2.0.0 原式单据样张", "subject": "QSL 邮务台测试资料"})
+        sample.set_metadata({"title": "QSL 邮务台 2.0.1 原式单据样张", "subject": "QSL 邮务台测试资料"})
         sample.save(output, garbage=3, deflate=True)
     delivered = PdfReader(output)
     for page, dimensions in zip(delivered.pages, pages):
@@ -177,7 +177,7 @@ def review(qa, release, manual, driver):
             selection.insert_pdf(sample, from_page=position, to_page=position)
             featured_toc.append([1, by_position.get(position,key), number])
         selection.set_toc(featured_toc)
-        selection.set_metadata({"title": "QSL 邮务台 2.0.0 重点单据样张", "subject": "QSL 邮务台测试资料"})
+        selection.set_metadata({"title": "QSL 邮务台 2.0.1 重点单据样张", "subject": "QSL 邮务台测试资料"})
         selection.save(featured, garbage=3, deflate=True)
     for page, key in zip(PdfReader(featured).pages, representative):
         verify_size(page, pages[positions[key]])

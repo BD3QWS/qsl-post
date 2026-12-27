@@ -82,6 +82,131 @@ class UiTests
         };
         timer.Start();
     }
+    sealed class RedrawProbe : NativeWindow, IDisposable
+    {
+        internal int Pauses, Resumes, Unprotected, Paints;
+        bool frozen;
+        readonly Control host;
+        internal RedrawProbe(Control area)
+        {
+            host = area;
+            AssignHandle(host.Handle);
+            host.ControlAdded += Changed;
+            host.ControlRemoved += Changed;
+            host.Paint += Painted;
+        }
+        void Changed(object sender, ControlEventArgs args)
+        {
+            if (!frozen)
+                Unprotected++;
+        }
+        void Painted(object sender, PaintEventArgs args)
+        {
+            Paints++;
+        }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == 11)
+            {
+                frozen = m.WParam == IntPtr.Zero;
+                if (frozen)
+                    Pauses++;
+                else
+                    Resumes++;
+            }
+            base.WndProc(ref m);
+        }
+        public void Dispose()
+        {
+            host.ControlAdded -= Changed;
+            host.ControlRemoved -= Changed;
+            host.Paint -= Painted;
+            ReleaseHandle();
+        }
+    }
+    static void CheckRedraw(MainForm main)
+    {
+        var area = Descendants(main).OfType<GlassPanel>().First(x => x.Name != "navigationSurface").Parent;
+        using (var probe = new RedrawProbe(area))
+        {
+            var style = typeof(Control).GetMethod("GetStyle", System.Reflection.BindingFlags.Instance |
+                                                                  System.Reflection.BindingFlags.NonPublic);
+            var flags = ControlStyles.UserPaint | ControlStyles.ResizeRedraw |
+                        ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer;
+            bool buffered = true;
+            bool hoverStable = true;
+            for (int i = 0; i < 18; i++)
+            {
+                string target = new[] { "物流追踪", "总览", "卡片台账" }[i % 3];
+                Button(main, target).PerformClick();
+                Application.DoEvents();
+                foreach (var item in Descendants(main).Where(c => c is SurfacePanel || c is SurfaceFlowPanel ||
+                                                                  c is SurfaceTablePanel || c is DataGridView ||
+                                                                  c.GetType().Name == "InputFrame"))
+                {
+                    buffered &= (bool)style.Invoke(item, new object[] { flags });
+                }
+                int before = probe.Paints;
+                var action = Descendants(area).OfType<Button>().First(x => x.Enabled);
+                SendMessage(action.Handle, 0x200, IntPtr.Zero, new IntPtr(0x00060006));
+                SendMessage(action.Handle, 0x2A3, IntPtr.Zero, IntPtr.Zero);
+                Application.DoEvents();
+                hoverStable &= probe.Paints == before;
+            }
+            Assert(probe.Pauses == 18 && probe.Resumes == 18 && probe.Unprotected == 0 && area.Visible,
+                   "18 navigation clicks pair WM_SETREDRAW and protect all workspace replacements");
+            Assert(buffered,
+                   "all workspace panels, input frames and grids enable four buffered painting styles");
+            Assert(hoverStable, "mouse move and leave do not repaint the workspace host");
+        }
+    }
+    static void CheckWorkspace(MainForm main, string output, string size)
+    {
+        foreach (string name in new[] { "物流追踪", "总览", "卡片台账" })
+        {
+            main.Navigate(name);
+            Application.DoEvents();
+            var workspace = Descendants(main).OfType<GlassPanel>().First(x => x.Name != "navigationSurface");
+            var area = workspace.Parent;
+            var grid = Grids(main).First();
+            var cols = grid.Columns.Cast<DataGridViewColumn>().Where(x => x.Visible).ToArray();
+            using (var g = main.CreateGraphics())
+            {
+                File.AppendAllText(Path.Combine(output, "metrics.txt"),
+                                   size + " " + name + " DPI " + g.DpiX + " " +
+                                       String.Join(" ", cols.Select(c => c.HeaderText + "=" + c.Width + "(" +
+                                                                         c.FillWeight + ")")) +
+                                       Environment.NewLine);
+            }
+            if (size == "1366" && name == "卡片台账" && grid.Font.Size>=18)
+            {
+                var first = grid.Rows[0].Cells[1];
+                var formatted = Convert.ToString(first.FormattedValue);
+                Assert(formatted.Contains(Environment.NewLine) &&
+                           formatted.Replace(Environment.NewLine, "") == Convert.ToString(first.Value),
+                       "compact ledger wraps the identifier without altering the card number");
+            }
+            var last = grid.GetColumnDisplayRectangle(cols.Last().Index, false);
+            var outside =
+                Descendants(workspace)
+                    .Where(x => x.Visible &&
+                                (x is Button || x is Label || x is DataGridView || x is FlowLayoutPanel) &&
+                                (x.Left < 0 || x.Right > x.Parent.ClientSize.Width + 1 ||
+                                 x.RectangleToScreen(x.ClientRectangle).Right >
+                                     area.RectangleToScreen(area.ClientRectangle).Right + 1))
+                    .ToArray();
+            string details = size + " " + name + " " + main.Size + " area " + area.ClientSize + " page " +
+                             workspace.Bounds + " grid " + grid.ClientSize + " last " + last + " outside " +
+                             string.Join(",", outside.Select(x => x.Text + x.Bounds));
+            File.AppendAllText(Path.Combine(output, "layout.txt"), details + Environment.NewLine);
+            Capture(main, Path.Combine(output, size + "-" + name + ".png"));
+            Assert((name != "卡片台账" || Fits(Button(main, "作废留档"), area)) &&
+                       workspace.Width == area.ClientSize.Width && outside.Length == 0 && last.Width > 0 &&
+                       last.Right <= grid.ClientSize.Width + 1 &&
+                       !grid.Controls.OfType<HScrollBar>().Any(h => h.Visible),
+                   details);
+        }
+    }
     static void CheckWindowSize(MainForm main, string output)
     {
         var area = Screen.FromControl(main).WorkingArea;
@@ -531,6 +656,8 @@ class UiTests
             Assert(card.ToCall == "DEMO/B" && card.QsoUtc == "" && card.Frequency == "" && card.Mode == "" &&
                        card.RstSent == "" && card.RstReceived == "",
                    "card registration saves omitted contact details as empty values");
+            Assert(Button(main, "修改").Enabled && Grids(main).Single().CurrentCell != null,
+                   "newly registered card immediately supports editing after redraw");
             Modal(f =>
                   {
                       Assert(qsoFields.All(field => Find(f, field).Text == ""),
@@ -716,6 +843,17 @@ class UiTests
             Assert(repo.PrintProfiles.Any(p => p.Template == "cp85large" && p.Stock == PrintStock.Original),
                    "official CP85 template-specific editor returns to the native-size preview");
             CheckReceiptTemplates(main, output);
+            CheckRedraw(main);
+            CheckWorkspace(main, output, "默认");
+            var minSize = main.MinimumSize;
+            main.MinimumSize = Size.Empty;
+            main.Size = new Size(1920, 1020);
+            CheckWorkspace(main, output, "1920");
+            main.Size = new Size(1366, 728);
+            CheckWorkspace(main, output, "1366");
+            main.MinimumSize = minSize;
+            main.Size = main.MinimumSize;
+            CheckWorkspace(main, output, "最小");
             CheckCompactLedger(main, output);
             var timeline = Descendants(main).OfType<Timeline>().Single();
             timeline.AuditEvents = Enumerable.Repeat(repo.History(repo.Data.Cards[0].Id).First(), 32).ToList();
