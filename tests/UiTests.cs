@@ -10,6 +10,31 @@ class UiTests
     [DllImport("user32.dll")]
     static extern IntPtr SendMessage(IntPtr window, int message, IntPtr wParam, IntPtr lParam);
 
+    static void CheckAppearancePreferences(string output)
+    {
+        var type = typeof(MainForm).Assembly.GetType("QslPost.Appearance", true);
+        const System.Reflection.BindingFlags flags = System.Reflection.BindingFlags.Static |
+                                                     System.Reflection.BindingFlags.NonPublic;
+        var change = type.GetMethod("Change", flags);
+        var mode = type.GetProperty("Mode", flags);
+        var options = (string[])type.GetField("Options", flags).GetValue(null);
+        string root = Path.Combine(output, "preferences-" + Guid.NewGuid().ToString("N"));
+        string file = Path.Combine(root, "appearance.txt");
+        type.GetMethod("Load", flags).Invoke(null, new object[] { root });
+        change.Invoke(null, new object[] { -1 });
+        Assert(!Directory.Exists(root) && (int)mode.GetValue(null, null) == 0,
+               "negative appearance mode ignored without creating a directory");
+        change.Invoke(null, new object[] { 1 });
+        Assert(File.ReadAllText(file) == "1" && (int)mode.GetValue(null, null) == 1,
+               "appearance change creates missing preferences directory");
+        foreach (int invalid in new[] { options.Length, int.MaxValue })
+        {
+            change.Invoke(null, new object[] { invalid });
+            Assert((int)mode.GetValue(null, null) == 1 && File.ReadAllText(file) == "1",
+                   "invalid appearance mode preserves memory and file " + invalid);
+        }
+    }
+
     static int checks;
     static void Assert(bool condition, string message)
     {
@@ -549,6 +574,7 @@ class UiTests
         Application.SetCompatibleTextRenderingDefault(false);
         string output = Path.GetFullPath(args[0]);
         Directory.CreateDirectory(output);
+        CheckAppearancePreferences(output);
         using (var locations = StorageLocations.Load(Path.Combine(output, "configuration"))) using (
             var repo = new Repository(locations.DataDirectory)) using (var main =
                                                                            new MainForm(repo, false, locations))

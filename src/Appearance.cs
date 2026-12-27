@@ -106,8 +106,9 @@ internal static class Appearance
     }
     internal static void Change(int mode)
     {
-        if (mode == Mode || mode < 0)
+        if (mode == Mode || mode < 0 || mode >= Options.Length)
             return;
+        Directory.CreateDirectory(Path.GetDirectoryName(file));
         string temp = file + ".new";
         try
         {

@@ -44,7 +44,7 @@ PDF 导出和资料迁移在后台运行。打印偏好与填报位置保存于 
 - `src/FormArt/`、`src/FormSlots.tsv`、`src/OriginalForms.cs`：原式图样及填报位置。`tools/PrepareFormArt.py` 从所提供的九份参考 PDF 提取原式。
 - `src/ManualDialog.cs`：首次使用引导和内置使用手册。
 - `src/PrintStudio.cs`：纸张、偏移、缩放、可打印区域预检、原生打印机驱动输出。
-- `src/Ui.cs`、`MainForm.cs`、`Actions.cs`：玻璃质感 WinForms 界面和业务交互。
+- `src/Ui.cs`、`MainForm.cs`、`Actions.cs`：原生 WinForms 浅色/深色界面和业务交互。
 - `installer/`：为当前账户安装、升级并建立快捷方式。覆盖安装保留资料，卸载默认保留资料，勾选清理并再次确认后才删除。静默卸载保留资料。
 
 资料库是本地单机 XML，不是共享盘多人并发系统。每次提交先在候选副本上验证全部关系，再原子替换主文件。历史 SHA-256 链可检查误改，不宣称数字签名或法证防篡改能力。
